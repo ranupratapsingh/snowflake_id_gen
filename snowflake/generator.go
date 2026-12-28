@@ -1,15 +1,19 @@
 package snowflake
 
 import (
-	"fmt"
+	"log/slog"
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 
 	snowflake "github.com/bwmarrin/snowflake"
 )
 
-var currentNode *snowflake.Node = nil
+var (
+	currentNode *snowflake.Node
+	nodeOnce    sync.Once
+)
 
 func init() {
 	snowflake.Epoch = 1577836800000 // 2020-01-01 00:00:00 UTC
@@ -26,7 +30,7 @@ func GenerateID() snowflake.ID {
 
 func GenerateInt64() int64 {
 	id := GenerateID()
-	// fmt.Println("generated id", id)
+	// slog.Debug("generated id", "id", id)
 	return id.Int64()
 }
 
@@ -35,19 +39,18 @@ func GenerateBase36() string {
 	return s36
 }
 
+// getNode creates the node on first use. It is safe for concurrent callers.
 func getNode() *snowflake.Node {
-	if currentNode != nil {
-		return currentNode
-	}
-	nodeId := getNodeId()
-	newNode, err := snowflake.NewNode(nodeId)
-	currentNode = newNode
-	fmt.Println("createing new node with Id", nodeId)
-	if err != nil {
-		fmt.Println(err)
-		return nil
-	}
-
+	nodeOnce.Do(func() {
+		nodeId := getNodeId()
+		node, err := snowflake.NewNode(nodeId)
+		if err != nil {
+			slog.Error("failed to create node", "node_id", nodeId, "error", err)
+			os.Exit(1)
+		}
+		slog.Info("creating new node", "node_id", nodeId)
+		currentNode = node
+	})
 	return currentNode
 }
 
