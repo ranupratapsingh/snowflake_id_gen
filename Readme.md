@@ -15,7 +15,7 @@ make sure you have golang installed and in PATH. just run following.
     go get .
     go run .
 
-open https://localhost:8080/generate in browser.
+open http://localhost:8080/generate in browser.
 
 ## docker quick start
 
@@ -24,6 +24,8 @@ Just do `docker compose up` in the project root directory. To get a snowflake id
 # Production Deployment
 
 Build and push the image to some registry. Apply the kubernetes config.
+
+The production image runs as the non-root user `app_user` (UID 10001).
 
 ## creating docker image
 
